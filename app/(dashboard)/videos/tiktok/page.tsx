@@ -1,52 +1,94 @@
 ﻿"use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, CheckCircle2, ArrowLeft, Sparkles, ExternalLink, Heart } from "lucide-react";
 import Link from "next/link";
 import { TikTokIcon, MusicNoteIcon } from "@/components/ui/icons";
 
-const TIKTOK_VIDEOS = [
-  { id: "tiktok-1", title: "Money Making Tips 2026", author: "@financeguru", likes: "1.2M", duration: "0:45" },
-  { id: "tiktok-2", title: "Side Hustle Ideas Kenya", author: "@hustleke", likes: "856K", duration: "0:58" },
-  { id: "tiktok-3", title: "M-Pesa Business Hacks", author: "@mpesaboss", likes: "2.1M", duration: "1:02" },
-  { id: "tiktok-4", title: "Investing for Beginners", author: "@investsmart", likes: "654K", duration: "0:52" },
-  { id: "tiktok-5", title: "Online Earning Secrets", author: "@earnonline", likes: "1.8M", duration: "0:38" },
-  { id: "tiktok-6", title: "Passive Income Streams", author: "@passiveke", likes: "945K", duration: "1:15" },
-  { id: "tiktok-7", title: "Digital Marketing Tips", author: "@marketpro", likes: "1.5M", duration: "0:49" },
-  { id: "tiktok-8", title: "Freelancing in Kenya", author: "@freelanceke", likes: "723K", duration: "0:55" },
-];
+interface Video {
+  _id: string;
+  id: string;
+  platform: string;
+  videoId: string;
+  title: string;
+  description: string;
+  category: string;
+  duration: string;
+  thumbnailUrl: string;
+  embedUrl: string;
+  isWatched: boolean;
+  rewardKES: number;
+}
 
 export default function TikTokPage() {
-  const [watchedVideos, setWatchedVideos] = useState<string[]>([]);
+  const [videos, setVideos] = useState<Video[]>([]);
+  const [activeVideo, setActiveVideo] = useState<string | null>(null);
   const [videoBalance, setVideoBalance] = useState(0);
   const [showReward, setShowReward] = useState(false);
-  const [playingVideo, setPlayingVideo] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch today's videos from server
+  const fetchVideos = useCallback(async () => {
+    try {
+      const res = await fetch("/api/videos", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        // Filter for tiktok videos only
+        const tiktokVideos = (data.videos || []).filter((v: Video) => v.platform === "tiktok");
+        setVideos(tiktokVideos);
+      }
+    } catch (err) {
+      console.error("Failed to fetch videos:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const stored = localStorage.getItem("earneasy_watched_tiktok");
+    fetchVideos();
+  }, [fetchVideos]);
+
+  // Load balance from localStorage
+  useEffect(() => {
     const balance = localStorage.getItem("earneasy_video_balance");
-    if (stored) setWatchedVideos(JSON.parse(stored));
     if (balance) setVideoBalance(parseInt(balance) || 0);
   }, []);
 
-  const markAsWatched = (videoId: string) => {
-    if (watchedVideos.includes(videoId)) return;
-    const newWatched = [...watchedVideos, videoId];
-    setWatchedVideos(newWatched);
-    localStorage.setItem("earneasy_watched_tiktok", JSON.stringify(newWatched));
+  const markAsWatched = useCallback(async (videoId: string) => {
+    try {
+      const res = await fetch("/api/videos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoId, platform: "tiktok" }),
+      });
 
-    const newBalance = videoBalance + 50;
-    setVideoBalance(newBalance);
-    localStorage.setItem("earneasy_video_balance", newBalance.toString());
+      if (res.ok) {
+        const data = await res.json();
+        setVideos((prev) =>
+          prev.map((v) =>
+            v.videoId === videoId ? { ...v, isWatched: true } : v
+          )
+        );
+        const newBalance = videoBalance + (data.rewardKES || 50);
+        setVideoBalance(newBalance);
+        localStorage.setItem("earneasy_video_balance", newBalance.toString());
+        setShowReward(true);
+        setTimeout(() => setShowReward(false), 3000);
+        setActiveVideo(null);
+      }
+    } catch (err) {
+      console.error("Failed to mark video as watched:", err);
+    }
+  }, [videoBalance]);
 
-    const totalWatched = parseInt(localStorage.getItem("earneasy_videos_watched") || "0") + 1;
-    localStorage.setItem("earneasy_videos_watched", totalWatched.toString());
-
-    setShowReward(true);
-    setTimeout(() => setShowReward(false), 3000);
-    setPlayingVideo(null);
-  };
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#050b1a]">
+        <div className="text-slate-400 text-sm">Loading videos…</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -78,7 +120,9 @@ export default function TikTokPage() {
             <div className="text-3xl font-bold text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
               KES {videoBalance.toLocaleString()}
             </div>
-            <div className="text-xs text-pink-200 mt-1">{watchedVideos.length} videos watched</div>
+            <div className="text-xs text-pink-200 mt-1">
+              {videos.filter((v) => v.isWatched).length} of {videos.length} videos watched today
+            </div>
           </div>
           <div className="text-right">
             <div className="text-sm text-pink-200">Per Video</div>
@@ -111,9 +155,9 @@ export default function TikTokPage() {
 
       {/* Video Grid */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {TIKTOK_VIDEOS.map((video, i) => {
-          const isWatched = watchedVideos.includes(video.id);
-          const isPlaying = playingVideo === video.id;
+        {videos.map((video, i) => {
+          const isWatched = video.isWatched;
+          const isPlaying = activeVideo === video.id;
 
           return (
             <motion.div
@@ -125,15 +169,12 @@ export default function TikTokPage() {
             >
               {/* Thumbnail - vertical format */}
               <div className="relative aspect-[9/14] bg-gradient-to-br from-pink-900/50 to-purple-900/50 overflow-hidden">
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center">
-                    <MusicNoteIcon className="w-12 h-12 text-pink-400/50 mx-auto mb-2" />
-                    <div className="text-xs text-pink-300/70">{video.duration}</div>
-                  </div>
-                </div>
+                <img
+                  src={video.thumbnailUrl}
+                  alt={video.title}
+                  className="w-full h-full object-cover"
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-
-                {/* Top badges */}
                 <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
                   <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-pink-500/30 text-pink-200 border border-pink-500/40 backdrop-blur-sm">
                     TikTok
@@ -144,22 +185,17 @@ export default function TikTokPage() {
                     </div>
                   )}
                 </div>
-
-                {/* Bottom info */}
                 <div className="absolute bottom-0 left-0 right-0 p-3">
-                  <div className="text-xs text-pink-300 mb-1">{video.author}</div>
+                  <div className="text-xs text-pink-300 mb-1">{video.category}</div>
                   <div className="text-sm font-semibold text-white line-clamp-2 mb-2">{video.title}</div>
                   <div className="flex items-center gap-2 text-xs text-slate-400">
-                    <span className="inline-flex items-center gap-1"><Heart className="w-3.5 h-3.5 text-pink-400" /> {video.likes}</span>
-                    <span>•</span>
+                    <Heart className="w-3.5 h-3.5 text-pink-400" />
                     <span>{video.duration}</span>
                   </div>
                 </div>
-
-                {/* Play overlay */}
                 {!isWatched && !isPlaying && (
                   <button
-                    onClick={() => setPlayingVideo(video.id)}
+                    onClick={() => setActiveVideo(video.id)}
                     className="absolute inset-0 flex items-center justify-center bg-black/20 hover:bg-black/40 transition-colors"
                   >
                     <div className="w-14 h-14 rounded-full bg-pink-600 flex items-center justify-center shadow-xl hover:scale-110 transition-transform">
@@ -179,7 +215,7 @@ export default function TikTokPage() {
                 ) : isPlaying ? (
                   <div className="space-y-2">
                     <a
-                      href="https://www.tiktok.com"
+                      href={video.embedUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full py-2 rounded-lg bg-gradient-to-r from-pink-500 to-purple-600 text-white font-semibold text-xs shadow-lg flex items-center justify-center gap-1.5"
@@ -188,7 +224,7 @@ export default function TikTokPage() {
                       Watch on TikTok
                     </a>
                     <button
-                      onClick={() => markAsWatched(video.id)}
+                      onClick={() => markAsWatched(video.videoId)}
                       className="w-full py-2 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-medium text-xs hover:bg-emerald-500/30 transition-all flex items-center justify-center gap-1.5"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
@@ -197,7 +233,7 @@ export default function TikTokPage() {
                   </div>
                 ) : (
                   <button
-                    onClick={() => setPlayingVideo(video.id)}
+                    onClick={() => setActiveVideo(video.id)}
                     className="w-full py-2 rounded-lg border border-white/10 bg-white/5 text-white font-medium text-xs hover:bg-white/10 transition-all flex items-center justify-center gap-1.5"
                   >
                     <Play className="w-3.5 h-3.5" />

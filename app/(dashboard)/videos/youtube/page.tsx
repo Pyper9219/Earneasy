@@ -1,49 +1,93 @@
 ﻿"use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, CheckCircle2, ArrowLeft, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { YoutubeIcon } from "@/components/ui/icons";
 
-const YOUTUBE_VIDEOS = [
-  { id: "dQw4w9WgXcQ", title: "How to Build Wealth Online", duration: "10:24", category: "Finance" },
-  { id: "jNQ3-YZSMPA", title: "M-Pesa Business Tips", duration: "8:15", category: "Business" },
-  { id: "aqz-KE-bpKQ", title: "Passive Income Strategies", duration: "12:30", category: "Finance" },
-  { id: "9bZkp7q19f0", title: "Digital Marketing 101", duration: "15:45", category: "Marketing" },
-  { id: "3JZ_D3ELwOQ", title: "Side Hustles in Kenya", duration: "9:50", category: "Business" },
-  { id: "LXb3EKWsInQ", title: "Investing for Beginners", duration: "11:20", category: "Finance" },
-];
+interface Video {
+  _id: string;
+  id: string;
+  platform: string;
+  videoId: string;
+  title: string;
+  description: string;
+  category: string;
+  duration: string;
+  thumbnailUrl: string;
+  embedUrl: string;
+  isWatched: boolean;
+  rewardKES: number;
+}
 
 export default function YouTubePage() {
-  const [watchedVideos, setWatchedVideos] = useState<string[]>([]);
+  const [videos, setVideos] = useState<Video[]>([]);
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
   const [videoBalance, setVideoBalance] = useState(0);
   const [showReward, setShowReward] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch today's videos from server
+  const fetchVideos = useCallback(async () => {
+    try {
+      const res = await fetch("/api/videos", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setVideos(data.videos || []);
+      }
+    } catch (err) {
+      console.error("Failed to fetch videos:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const stored = localStorage.getItem("earneasy_watched_youtube");
+    fetchVideos();
+  }, [fetchVideos]);
+
+  // Load balance from localStorage (fallback) or we could fetch from /api/me
+  useEffect(() => {
     const balance = localStorage.getItem("earneasy_video_balance");
-    if (stored) setWatchedVideos(JSON.parse(stored));
     if (balance) setVideoBalance(parseInt(balance) || 0);
   }, []);
 
-  const markAsWatched = (videoId: string) => {
-    if (watchedVideos.includes(videoId)) return;
-    const newWatched = [...watchedVideos, videoId];
-    setWatchedVideos(newWatched);
-    localStorage.setItem("earneasy_watched_youtube", JSON.stringify(newWatched));
+  const markAsWatched = useCallback(async (videoId: string) => {
+    try {
+      const res = await fetch("/api/videos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoId, platform: "youtube" }),
+      });
 
-    const newBalance = videoBalance + 50;
-    setVideoBalance(newBalance);
-    localStorage.setItem("earneasy_video_balance", newBalance.toString());
+      if (res.ok) {
+        const data = await res.json();
+        // Update local state
+        setVideos((prev) =>
+          prev.map((v) =>
+            v.videoId === videoId ? { ...v, isWatched: true } : v
+          )
+        );
+        const newBalance = videoBalance + (data.rewardKES || 50);
+        setVideoBalance(newBalance);
+        localStorage.setItem("earneasy_video_balance", newBalance.toString());
+        setShowReward(true);
+        setTimeout(() => setShowReward(false), 3000);
+        setActiveVideo(null);
+      }
+    } catch (err) {
+      console.error("Failed to mark video as watched:", err);
+    }
+  }, [videoBalance]);
 
-    const totalWatched = parseInt(localStorage.getItem("earneasy_videos_watched") || "0") + 1;
-    localStorage.setItem("earneasy_videos_watched", totalWatched.toString());
-
-    setShowReward(true);
-    setTimeout(() => setShowReward(false), 3000);
-  };
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#050b1a]">
+        <div className="text-slate-400 text-sm">Loading videos…</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -76,7 +120,9 @@ export default function YouTubePage() {
             <div className="text-3xl font-bold text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
               KES {videoBalance.toLocaleString()}
             </div>
-            <div className="text-xs text-red-200 mt-1">{watchedVideos.length} videos watched</div>
+            <div className="text-xs text-red-200 mt-1">
+              {videos.filter((v) => v.isWatched).length} of {videos.length} videos watched today
+            </div>
           </div>
           <div className="text-right">
             <div className="text-sm text-red-200">Per Video</div>
@@ -109,8 +155,8 @@ export default function YouTubePage() {
 
       {/* Video Grid */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {YOUTUBE_VIDEOS.map((video, i) => {
-          const isWatched = watchedVideos.includes(video.id);
+        {videos.map((video, i) => {
+          const isWatched = video.isWatched;
           const isActive = activeVideo === video.id;
 
           return (
@@ -123,23 +169,11 @@ export default function YouTubePage() {
             >
               {/* Thumbnail */}
               <div className="relative aspect-video bg-slate-900 overflow-hidden">
-                <svg
-                  viewBox="0 0 320 180"
-                  className="w-full h-full"
-                  role="img"
-                  aria-label={video.title}
-                  preserveAspectRatio="xMidYMid slice"
-                >
-                  <defs>
-                    <linearGradient id={`yt-bg-${video.id}`} x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#0b1220" />
-                      <stop offset="100%" stopColor="#1e293b" />
-                    </linearGradient>
-                  </defs>
-                  <rect width="320" height="180" fill={`url(#yt-bg-${video.id})`} />
-                  <circle cx="160" cy="90" r="28" fill="rgba(239,68,68,0.92)" />
-                  <polygon points="152,76 152,104 176,90" fill="#ffffff" />
-                </svg>
+                <img
+                  src={video.thumbnailUrl}
+                  alt={video.title}
+                  className="w-full h-full object-cover"
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                 <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/80 text-xs text-white font-medium">
                   {video.duration}
@@ -168,7 +202,9 @@ export default function YouTubePage() {
                     {video.category}
                   </span>
                 </div>
-                <h3 className="text-sm font-semibold text-white mb-3 line-clamp-2">{video.title}</h3>
+                <h3 className="text-sm font-semibold text-white mb-3 line-clamp-2">
+                  {video.title}
+                </h3>
 
                 {isActive && !isWatched ? (
                   <div className="space-y-3">
@@ -176,7 +212,7 @@ export default function YouTubePage() {
                       <iframe
                         width="100%"
                         height="100%"
-                        src={`https://www.youtube.com/embed/${video.id}?autoplay=1`}
+                        src={`${video.embedUrl}?autoplay=1`}
                         title={video.title}
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
@@ -184,7 +220,7 @@ export default function YouTubePage() {
                       />
                     </div>
                     <button
-                      onClick={() => markAsWatched(video.id)}
+                      onClick={() => markAsWatched(video.videoId)}
                       className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold text-sm shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all flex items-center justify-center gap-2"
                     >
                       <CheckCircle2 className="w-4 h-4" />
