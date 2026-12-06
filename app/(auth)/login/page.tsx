@@ -124,7 +124,7 @@ function LoginPageInner() {
         </div>
 
         <div className="text-right">
-          <a href="/forgot-password" className="text-sm text-emerald-600 hover:text-emerald-700 font-medium">
+          <a href="/forgot-password" className="text-sm text-emerald-400 hover:text-emerald-300 font-medium">
             Forgot password?
           </a>
         </div>
@@ -132,7 +132,7 @@ function LoginPageInner() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3.5 rounded-xl bg-emerald-600 text-white font-semibold text-base hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          className="btn-primary w-full py-3.5 text-base disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? (
             <span className="flex items-center justify-center gap-2">
@@ -149,24 +149,24 @@ function LoginPageInner() {
 
         <div className="relative">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-slate-200" />
+            <div className="w-full border-t border-white/10" />
           </div>
           <div className="relative flex justify-center text-sm">
-            <span className="px-4 bg-white text-slate-500">Or continue with</span>
+            <span className="px-4 bg-[#050b1a] text-slate-500">Or continue with</span>
           </div>
         </div>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-600">
+      <p className="mt-6 text-center text-sm text-slate-400">
         Don\u2019t have an account?{" "}
-        <Link href="/register" className="text-emerald-600 font-semibold hover:text-emerald-700">
+        <Link href="/register" className="text-emerald-400 font-semibold hover:text-emerald-300">
           Create one
         </Link>
       </p>
 
       <div className="mt-6 flex justify-center gap-6 text-sm text-slate-500">
-        <Link href="/terms" className="hover:text-slate-700">Terms</Link>
-        <Link href="/privacy" className="hover:text-slate-700">Privacy</Link>
+        <Link href="/terms" className="hover:text-slate-300">Terms</Link>
+        <Link href="/privacy" className="hover:text-slate-300">Privacy</Link>
       </div>
     </div>
   );

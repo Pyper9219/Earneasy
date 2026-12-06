@@ -141,7 +141,7 @@ export default async function DashboardLayout({
         </div>
       </aside>
 
-      <main className="flex-1 md:ml-72 min-h-screen pb-24 md:pb-0">
+      <main id="main-content" className="flex-1 md:ml-72 min-h-screen pb-24 md:pb-0">
         <div className="max-w-7xl mx-auto p-6 md:p-10">
           {children}
         </div>

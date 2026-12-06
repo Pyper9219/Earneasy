@@ -13,9 +13,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" data-type="software" data-radius="soft">
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="site-kind" content="software" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -24,6 +25,9 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased bg-[#050b1a] text-slate-200" style={{ fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif" }}>
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         {children}
       </body>
     </html>

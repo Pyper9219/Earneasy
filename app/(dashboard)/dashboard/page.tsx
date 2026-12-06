@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import {
-  Wallet, TrendingUp, Users, Video, ArrowUpRight, ArrowDownRight, MessageCircle,
-  Gift, Zap, Clock, CheckCircle2, PlayCircle
+  Wallet, Users, Video, ArrowUpRight, MessageCircle,
+  Gift, Clock, PlayCircle, ArrowRight, Shield, Smartphone
 } from "lucide-react";
 
 export default function DashboardPage() {
+  const reduceMotion = useReducedMotion();
   const [videoBalance, setVideoBalance] = useState(0);
   const [videosWatched, setVideosWatched] = useState(0);
   const [account, setAccount] = useState<{
@@ -16,6 +17,8 @@ export default function DashboardPage() {
     referralCount: number;
     chatEarnings: number;
   } | null>(null);
+  const statsRef = useRef<HTMLDivElement>(null);
+  const statsInView = useInView(statsRef, { once: true, margin: '-100px' });
 
   useEffect(() => {
     fetch("/api/me", { cache: "no-store" })
@@ -45,21 +48,17 @@ export default function DashboardPage() {
 
   const stats = [
     {
-      label: "Video Bonus Balance",
+      label: "Video Bonus",
       value: `KES ${videoBalance.toLocaleString()}`,
-      sub: `${videosWatched} videos watched × KES 50`,
+      sub: `${videosWatched} videos × KES 50`,
       icon: Video,
-      gradient: "from-cyan-500 to-blue-600",
-      glow: "shadow-cyan-500/30",
       href: "/videos/earnings",
     },
     {
       label: "Referral Balance",
       value: `KES ${referralBalance.toLocaleString()}`,
-      sub: `${referralCount} referral${referralCount === 1 ? "" : "s"} in your tree`,
+      sub: `${referralCount} referral${referralCount === 1 ? "" : "s"}`,
       icon: Users,
-      gradient: "from-emerald-500 to-teal-600",
-      glow: "shadow-emerald-500/30",
       href: "/referrals",
     },
     {
@@ -67,8 +66,6 @@ export default function DashboardPage() {
       value: `KES ${chatEarnings.toLocaleString()}`,
       sub: "From conversations",
       icon: MessageCircle,
-      gradient: "from-rose-500 to-pink-600",
-      glow: "shadow-rose-500/30",
       href: "/chat",
     },
     {
@@ -76,18 +73,7 @@ export default function DashboardPage() {
       value: `KES ${totalEarnings.toLocaleString()}`,
       sub: "Video + referrals + chat",
       icon: Wallet,
-      gradient: "from-purple-500 to-pink-600",
-      glow: "shadow-purple-500/30",
       href: "/earnings",
-    },
-    {
-      label: "Today's Progress",
-      value: `${Math.min(videosWatched, 10)}/10`,
-      sub: "Daily video target",
-      icon: TrendingUp,
-      gradient: "from-amber-500 to-orange-600",
-      glow: "shadow-amber-500/30",
-      href: "/videos",
     },
   ];
 
@@ -97,15 +83,25 @@ export default function DashboardPage() {
     { type: "video", title: "Watched TikTok Video #3", amount: "+KES 50", time: "3 hours ago", icon: PlayCircle, color: "text-pink-400" },
   ];
 
+  const quickActions = [
+    { title: "YouTube Videos", sub: "Earn KES 50 per video", icon: (
+      <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+      </svg>
+    ), href: "/videos/youtube", color: "bg-red-500/20 border-red-500/30 text-red-400" },
+    { title: "TikTok Videos", sub: "Earn KES 50 per video", icon: (
+      <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5.8 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.84-.1z"/>
+      </svg>
+    ), href: "/videos/tiktok", color: "bg-pink-500/20 border-pink-500/30 text-pink-400" },
+    { title: "Invite Friends", sub: "Earn KES 250 per referral", icon: <Gift className="w-6 h-6 text-white" />, href: "/referrals/invite", color: "bg-emerald-500/20 border-emerald-500/30 text-emerald-400" },
+    { title: "Request Payout", sub: "Withdraw to M-Pesa", icon: <Wallet className="w-6 h-6 text-white" />, href: "/payouts", color: "bg-amber-500/20 border-amber-500/30 text-amber-400" },
+  ];
+
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-      >
+    <div className="space-y-8" data-enter>
+      {/* Header - clean, no decorative animation */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
             Welcome back
@@ -115,37 +111,37 @@ export default function DashboardPage() {
         <div className="flex gap-3">
           <Link
             href="/videos"
-            className="btn-shine px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold text-sm shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all flex items-center gap-2"
+            className="btn-primary px-5 py-2.5 rounded-xl text-sm flex items-center gap-2"
           >
             <PlayCircle className="w-4 h-4" />
             Watch & Earn
           </Link>
           <Link
             href="/referrals/invite"
-            className="px-5 py-2.5 rounded-xl border border-white/10 bg-white/5 text-white font-semibold text-sm hover:bg-white/10 transition-all flex items-center gap-2"
+            className="btn-secondary px-5 py-2.5 rounded-xl text-sm flex items-center gap-2"
           >
             <Gift className="w-4 h-4" />
             Invite
           </Link>
         </div>
-      </motion.div>
+      </div>
 
-      {/* Balance Cards */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Balance Cards - one section per screen at 1440 */}
+      <section ref={statsRef} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Earnings overview">
         {stats.map((stat, i) => (
           <motion.div
             key={stat.label}
-            initial={{ opacity: 0, y: 20 }}
+            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: i * 0.1 }}
+            transition={{ duration: reduceMotion ? 0 : 0.4, delay: reduceMotion ? 0 : i * 0.06, ease: [0.23, 1, 0.32, 1] }}
           >
             <Link href={stat.href} className="block">
-              <div className="balance-card glass rounded-2xl p-5 card-hover group cursor-pointer">
+              <div className="stat-card glass rounded-xl p-5 card-hover group">
                 <div className="flex items-start justify-between mb-4">
-                  <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${stat.gradient} flex items-center justify-center shadow-lg ${stat.glow} group-hover:scale-110 transition-transform`}>
-                    <stat.icon className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center group-hover:border-emerald-500/50 transition-colors duration-200">
+                    <stat.icon className="w-5 h-5 text-emerald-400" />
                   </div>
-                  <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                  <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200" />
                 </div>
                 <div className="text-xs text-slate-500 uppercase tracking-wider font-medium mb-1">
                   {stat.label}
@@ -158,81 +154,53 @@ export default function DashboardPage() {
             </Link>
           </motion.div>
         ))}
-      </div>
+      </section>
 
       {/* Two-Column Layout */}
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Quick Actions */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.4 }}
-          className="lg:col-span-2 glass rounded-2xl p-6"
-        >
+        <section className="lg:col-span-2 glass rounded-2xl p-6" aria-label="Quick actions">
           <h2 className="text-lg font-bold text-white mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
             Quick Actions
           </h2>
           <div className="grid sm:grid-cols-2 gap-3">
-            <Link href="/videos/youtube" className="group glass rounded-xl p-4 card-hover flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-red-500 to-red-600 flex items-center justify-center shadow-lg shadow-red-500/30">
-                <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                </svg>
-              </div>
-              <div className="flex-1">
-                <div className="font-semibold text-white group-hover:text-red-400 transition-colors">YouTube Videos</div>
-                <div className="text-xs text-slate-400">Earn KES 50 per video</div>
-              </div>
-            </Link>
-
-            <Link href="/videos/tiktok" className="group glass rounded-xl p-4 card-hover flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-pink-500 to-purple-600 flex items-center justify-center shadow-lg shadow-pink-500/30">
-                <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5.8 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.84-.1z"/>
-                </svg>
-              </div>
-              <div className="flex-1">
-                <div className="font-semibold text-white group-hover:text-pink-400 transition-colors">TikTok Videos</div>
-                <div className="text-xs text-slate-400">Earn KES 50 per video</div>
-              </div>
-            </Link>
-
-            <Link href="/referrals/invite" className="group glass rounded-xl p-4 card-hover flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/30">
-                <Gift className="w-6 h-6 text-white" />
-              </div>
-              <div className="flex-1">
-                <div className="font-semibold text-white group-hover:text-emerald-400 transition-colors">Invite Friends</div>
-                <div className="text-xs text-slate-400">Earn KES 250 per referral</div>
-              </div>
-            </Link>
-
-            <Link href="/payouts" className="group glass rounded-xl p-4 card-hover flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30">
-                <Wallet className="w-6 h-6 text-white" />
-              </div>
-              <div className="flex-1">
-                <div className="font-semibold text-white group-hover:text-amber-400 transition-colors">Request Payout</div>
-                <div className="text-xs text-slate-400">Withdraw to M-Pesa</div>
-              </div>
-            </Link>
+            {quickActions.map((action, i) => (
+              <motion.div
+                key={action.title}
+                initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.4, delay: reduceMotion ? 0 : 0.1 + i * 0.06, ease: [0.23, 1, 0.32, 1] }}
+              >
+                <Link href={action.href} className={`group action-card glass rounded-xl p-4 card-hover flex items-center gap-4 border ${action.color}`}>
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center">
+                    {action.icon}
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-semibold text-white group-hover:text-emerald-400 transition-colors duration-200">{action.title}</div>
+                    <div className="text-xs text-slate-400">{action.sub}</div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-1 transition-transform duration-200" />
+                </Link>
+              </motion.div>
+            ))}
           </div>
-        </motion.div>
+        </section>
 
         {/* Recent Activity */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.5 }}
-          className="glass rounded-2xl p-6"
-        >
+        <section className="glass rounded-2xl p-6" aria-label="Recent activity">
           <h2 className="text-lg font-bold text-white mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
             Recent Activity
           </h2>
           <div className="space-y-3">
             {recentActivity.map((activity, i) => (
-              <div key={i} className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 transition-colors">
-                <div className={`w-9 h-9 rounded-lg bg-white/5 flex items-center justify-center ${activity.color}`}>
+              <motion.div
+                key={i}
+                initial={reduceMotion ? { opacity: 1 } : { opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.3, delay: reduceMotion ? 0 : 0.1 + i * 0.05, ease: [0.23, 1, 0.32, 1] }}
+                className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 transition-colors duration-200"
+              >
+                <div className={`w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center ${activity.color}`}>
                   <activity.icon className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -243,28 +211,23 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div className="text-sm font-bold text-emerald-400">{activity.amount}</div>
-              </div>
+              </motion.div>
             ))}
           </div>
           <Link href="/earnings" className="mt-4 flex items-center justify-center gap-1 text-sm text-emerald-400 hover:text-emerald-300 font-medium">
             View all activity <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
-        </motion.div>
+        </section>
       </div>
 
-      {/* Video Bonus Highlight */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.6 }}
-        className="relative rounded-2xl overflow-hidden"
-      >
+      {/* Video Bonus Highlight - dealt moment */}
+      <section className="relative rounded-2xl overflow-hidden" aria-label="Video earning opportunity">
         <div className="absolute inset-0 bg-gradient-to-r from-cyan-600 via-blue-700 to-purple-700" />
-        <div className="absolute inset-0 bg-grid opacity-10" />
+        <div className="absolute inset-0 bg-grid opacity-[0.03]" />
         <div className="relative p-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center">
-              <Video className="w-8 h-8 text-white" />
+            <div className="w-14 h-14 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center">
+              <Video className="w-7 h-7 text-white" />
             </div>
             <div>
               <h3 className="text-xl font-bold text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
@@ -277,13 +240,14 @@ export default function DashboardPage() {
           </div>
           <Link
             href="/videos"
-            className="btn-shine px-6 py-3 rounded-xl bg-white text-blue-700 keep-light font-bold shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2"
+            className="btn-primary px-6 py-3 rounded-xl font-bold shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center gap-2"
           >
             Start Watching
             <ArrowUpRight className="w-4 h-4" />
           </Link>
         </div>
-      </motion.div>
+      </section>
     </div>
   );
 }
+
