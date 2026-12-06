@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db/connect";
 import { Payout } from "@/lib/db/models/Payout";
 import { Wallet } from "@/lib/db/models/Wallet";
-import { verifyWebhookSignature } from "@/lib/flutterwave/verifyWebhookSignature";
+import { verifyPalplussWebhookSignature } from "@/lib/palpluss/verifyWebhookSignature";
 
 export async function POST(req: NextRequest) {
-  const signature = req.headers.get("verif-hash");
+  const signature = req.headers.get("x-palpluss-signature");
   const rawPayload = await req.text();
-  if (!verifyWebhookSignature(rawPayload, signature ?? "")) {
+  if (!verifyPalplussWebhookSignature(rawPayload, signature ?? "")) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 

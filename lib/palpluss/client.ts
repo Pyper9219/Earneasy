@@ -33,25 +33,39 @@ export async function palplussRequest<T>(
   const cfg = assertPalplussConfigured();
   const basic = Buffer.from(`${cfg.apiKey}:`).toString("base64");
 
-  const res = await fetch(`${cfg.baseUrl}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Basic ${basic}`,
-      "Content-Type": "application/json",
-      ...(init.headers || {}),
-    },
-    cache: "no-store",
-  });
+  // Add timeout to prevent hanging requests
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30_000); // 30 second timeout
 
-  const body = (await res.json().catch(() => ({}))) as Envelope<T>;
+  try {
+    const res = await fetch(`${cfg.baseUrl}${path}`, {
+      ...init,
+      headers: {
+        Authorization: `Basic ${basic}`,
+        "Content-Type": "application/json",
+        ...(init.headers || {}),
+      },
+      cache: "no-store",
+      signal: controller.signal,
+    });
 
-  if (!res.ok || body.success === false) {
-    const message =
-      body?.error?.message || `PalPluss request failed (${res.status})`;
-    throw new Error(message);
+    const body = (await res.json().catch(() => ({}))) as Envelope<T>;
+
+    if (!res.ok || body.success === false) {
+      const message =
+        body?.error?.message || `PalPluss request failed (${res.status})`;
+      throw new Error(message);
+    }
+
+    return (body.data ?? ({} as T)) as T;
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new Error("PalPluss request timed out after 30 seconds");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  return (body.data ?? ({} as T)) as T;
 }
 
 /** Sends the M-Pesa prompt to the customer's phone. */

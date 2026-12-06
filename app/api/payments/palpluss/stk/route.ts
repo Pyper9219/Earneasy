@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json().catch(() => ({}));
+    const body = await req.json();
     const rawPhone: string = body?.phone || user.phone || "";
     const phone = normalizeKenyanPhone(rawPhone);
 
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
       await user.save();
     }
 
-    const txRef = `EE${Date.now().toString(36).slice(-6)}${randomBytes(2)
+    const txRef = `EE${Date.now().toString(36).slice(-6)}${randomBytes(16)
       .toString("hex")}`.toUpperCase();
 
     const payment = await Payment.create({

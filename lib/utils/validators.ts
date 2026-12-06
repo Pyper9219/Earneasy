@@ -5,12 +5,12 @@ export function sanitizeInput(input: string): string { return input.replace(/[<>
 export const registerSchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
-  password: z.string().min(6),
+  password: z.string().min(12),
   phone: z.string().optional(),
   ref: z.string().optional(),
   referralCode: z.string().optional(),
 });
-export const loginSchema = z.object({ email: z.string().email(), password: z.string().min(6) });
+export const loginSchema = z.object({ email: z.string().email(), password: z.string().min(12) });
 export const PAYOUT_METHODS = [
   "mpesa",
   "paypal",
@@ -69,12 +69,16 @@ export const payoutRequestSchema = z.object({
 });
 export const commissionConfigSchema = z
   .object({
-    level1: z.number(),
-    level2: z.number(),
-    level3: z.number(),
-    totalPrice: z.number(),
+    level1: z.number().int().min(0).max(10000),
+    level2: z.number().int().min(0).max(10000),
+    level3: z.number().int().min(0).max(10000),
+    totalPrice: z.number().int().min(100).max(10000),
   })
   .transform(({ totalPrice, ...config }) => ({
     ...config,
     activationFee: totalPrice,
-  }));
+  }))
+  .refine((data) => data.level1 + data.level2 + data.level3 <= data.activationFee, {
+    message: "Sum of level commissions cannot exceed activation fee",
+    path: ["level1"], // attach to first level field
+  });

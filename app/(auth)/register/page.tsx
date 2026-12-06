@@ -30,7 +30,7 @@ function RegisterPageInner() {
 
   useEffect(() => {
     let strength = 0;
-    if (form.password.length >= 6) strength++;
+    if (form.password.length >= 12) strength++;
     if (/[A-Z]/.test(form.password)) strength++;
     if (/[0-9]/.test(form.password)) strength++;
     if (/[^A-Za-z0-9]/.test(form.password)) strength++;
@@ -54,8 +54,8 @@ function RegisterPageInner() {
       return;
     }
 
-    if (form.password.length < 6) {
-      setError("Password must be at least 6 characters");
+    if (form.password.length < 12) {
+      setError("Password must be at least 12 characters");
       setLoading(false);
       return;
     }
@@ -185,10 +185,10 @@ function RegisterPageInner() {
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               required
-              minLength={6}
+              minLength={12}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
-              placeholder="At least 6 characters"
+              placeholder="At least 12 characters"
               className="w-full pl-10 pr-12 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all"
               disabled={loading}
             />

@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
       throw new AppError("You have already paid", 409, "ALREADY_PAID");
     }
 
-    const txRef = `earneasy_${user._id}_${Date.now()}_${randomBytes(4).toString("hex")}`;
+    const txRef = `earneasy_${user._id}_${Date.now()}_${randomBytes(16).toString("hex")}`;
 
     await Payment.create({
       userId: user._id,

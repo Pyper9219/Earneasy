@@ -58,7 +58,7 @@ async function seedTree() {
 
   await User.findByIdAndUpdate(l3a._id, { hasPaid: true });
 
-  const result = await distributeCommission(payment._id);
+  const result = await distributeCommission(String(l3a._id), payment.amount, "activation");
   console.log("✓ Commission distributed:", result);
 
   console.log("✅ Demo tree ready");

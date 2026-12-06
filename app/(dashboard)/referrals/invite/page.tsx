@@ -1,4 +1,4 @@
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { verifySessionToken, SESSION_COOKIE } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db/connect";
@@ -17,9 +17,9 @@ export default async function InvitePage() {
     .select("referralCode")
     .lean<InviteUser | null>();
 
-  const host = headers().get("host") ?? "localhost:3000";
-  const proto = process.env.NODE_ENV === "production" ? "https" : "http";
-  const link = `${proto}://${host}/r/${user?.referralCode}`;
+  // Use configured app URL instead of Host header to prevent host header injection
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+  const link = `${appUrl}/r/${user?.referralCode}`;
 
   return (
     <div className="max-w-2xl space-y-6">

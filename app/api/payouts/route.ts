@@ -58,10 +58,8 @@ export async function POST(req: NextRequest) {
       throw new AppError("Insufficient balance", 400, "INSUFFICIENT_BALANCE");
     }
 
-    // Hold funds: debit immediately
-    wallet.balance -= amount;
-    await wallet.save();
-
+    // Create payout record first, then debit wallet
+    // This ensures we don't lose funds if payout creation fails
     const payout = await Payout.create({
       userId: session.userId,
       amount,
@@ -69,6 +67,10 @@ export async function POST(req: NextRequest) {
       destination,
       reference: `PO_${ref()}`,
     });
+
+    // Now debit the wallet
+    wallet.balance -= amount;
+    await wallet.save();
 
     const account = await User.findById(session.userId)
       .select("name email")

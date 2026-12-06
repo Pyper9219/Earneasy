@@ -3,6 +3,10 @@ const nextConfig = {
   reactStrictMode: true,
   experimental: {
     serverComponentsExternalPackages: ["mongoose", "bcryptjs", "nodemailer"],
+    // Limit request body size to 1MB for server actions
+    serverActions: {
+      bodySizeLimit: "1mb",
+    },
   },
   async headers() {
     return [
@@ -18,6 +22,21 @@ const nextConfig = {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains; preload",
           },
+          // Content Security Policy
+          {
+            key: "Content-Security-Policy",
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              "font-src 'self' data: https://fonts.gstatic.com",
+              "img-src 'self' data: https:",
+              "connect-src 'self' https://api.flutterwave.com https://api.palpluss.com https://sandbox.palpluss.com",
+              "frame-src https://js.stripe.com",
+              "base-uri 'self'",
+              "form-action 'self'",
+            ].join("; "),
+          },
         ],
       },
     ];
@@ -25,6 +44,7 @@ const nextConfig = {
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "**.flutterwave.com" },
+      { protocol: "https", hostname: "i.pravatar.cc" },
     ],
   },
 };

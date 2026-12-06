@@ -6,6 +6,18 @@ const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://earneasy-delta.verc
   ""
 );
 
+/**
+ * HTML escape function to prevent XSS in email templates
+ */
+function escapeHtml(unsafe: string): string {
+  return unsafe
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 function money(amount: number): string {
   return `KES ${Math.round(amount).toLocaleString("en-KE")}`;
 }
@@ -21,15 +33,15 @@ function layout(opts: {
     .map(
       ([label, value]) => `
       <tr>
-        <td style="padding:10px 0;color:#64748b;font-size:14px;">${label}</td>
-        <td style="padding:10px 0;color:#0f172a;font-size:14px;font-weight:600;text-align:right;">${value}</td>
+        <td style="padding:10px 0;color:#64748b;font-size:14px;">${escapeHtml(label)}</td>
+        <td style="padding:10px 0;color:#0f172a;font-size:14px;font-weight:600;text-align:right;">${escapeHtml(value)}</td>
       </tr>`
     )
     .join("");
 
   const cta = opts.cta
     ? `<p style="margin:28px 0 0;">
-         <a href="${opts.cta.href}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:600;font-size:14px;">${opts.cta.label}</a>
+         <a href="${escapeHtml(opts.cta.href)}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:600;font-size:14px;">${escapeHtml(opts.cta.label)}</a>
        </p>`
     : "";
 
@@ -47,10 +59,10 @@ function layout(opts: {
             </tr>
             <tr>
               <td style="padding:28px;">
-                <h1 style="margin:0 0 10px;font-size:21px;line-height:1.3;color:#0f172a;">${opts.heading}</h1>
-                <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#475569;">${opts.intro}</p>
+                <h1 style="margin:0 0 10px;font-size:21px;line-height:1.3;color:#0f172a;">${escapeHtml(opts.heading)}</h1>
+                <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#475569;">${escapeHtml(opts.intro)}</p>
                 ${rows ? `<table role="presentation" width="100%" style="border-top:1px solid #e2e8f0;">${rows}</table>` : ""}
-                ${opts.note ? `<p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#64748b;">${opts.note}</p>` : ""}
+                ${opts.note ? `<p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#64748b;">${escapeHtml(opts.note)}</p>` : ""}
                 ${cta}
               </td>
             </tr>
@@ -85,11 +97,11 @@ export async function sendCommissionEarnedEmail(input: {
     to: input.to,
     subject: `Congratulations! You earned ${money(input.amount)}`,
     html: layout({
-      heading: `Congratulations, ${input.name || "friend"}! 🎉`,
+      heading: `Congratulations, ${escapeHtml(input.name || "friend")}! 🎉`,
       intro: `You just earned <strong>${money(input.amount)}</strong> from your ${levelWord}. The money is already in your EarnEasy wallet and ready to withdraw.`,
       rows: [
         ["Commission", money(input.amount)],
-        ["Source", `${input.referralLabel || "Referral"} (level ${input.level})`],
+        ["Source", `${escapeHtml(input.referralLabel || "Referral")} (level ${input.level})`],
         ...(input.newBalance != null ? [["Wallet balance", money(input.newBalance)] as [string, string]] : []),
       ],
       note:
@@ -116,13 +128,13 @@ export async function sendWithdrawalRequestedEmail(input: {
     subject: `Withdrawal request received: ${money(input.amount)}`,
     html: layout({
       heading: "Your withdrawal is with our team",
-      intro: `Hi ${input.name || "there"}, we received your request to withdraw <strong>${money(
+      intro: `Hi ${escapeHtml(input.name || "there")}, we received your request to withdraw <strong>${money(
         input.amount
       )}</strong>. An admin reviews every withdrawal before it is paid out.`,
       rows: [
         ["Amount", money(input.amount)],
-        ["Reference", input.reference],
-        ["Destination", input.destination],
+        ["Reference", escapeHtml(input.reference)],
+        ["Destination", escapeHtml(input.destination)],
         ...(input.balanceAfter != null ? [["Remaining balance", money(input.balanceAfter)] as [string, string]] : []),
         ["Status", "Awaiting admin approval"],
       ],
@@ -145,12 +157,12 @@ export async function sendWithdrawalApprovedEmail(input: {
     subject: `Your withdrawal of ${money(input.amount)} was approved`,
     html: layout({
       heading: "Withdrawal approved ✅",
-      intro: `Good news ${input.name || "there"}, your withdrawal of <strong>${money(
+      intro: `Good news ${escapeHtml(input.name || "there")}, your withdrawal of <strong>${money(
         input.amount
       )}</strong> has been approved and is being prepared for payment.`,
       rows: [
         ["Amount", money(input.amount)],
-        ["Reference", input.reference],
+        ["Reference", escapeHtml(input.reference)],
         ["Status", "Approved"],
       ],
       cta: { label: "View payout", href: `${APP_URL}/payouts` },
@@ -170,12 +182,12 @@ export async function sendWithdrawalPaidEmail(input: {
     subject: `You have been paid ${money(input.amount)}`,
     html: layout({
       heading: "Payment sent 💸",
-      intro: `Hi ${input.name || "there"}, we have paid out <strong>${money(
+      intro: `Hi ${escapeHtml(input.name || "there")}, we have paid out <strong>${money(
         input.amount
       )}</strong>. Check your M-Pesa messages for the confirmation.`,
       rows: [
         ["Amount", money(input.amount)],
-        ["Reference", input.reference],
+        ["Reference", escapeHtml(input.reference)],
         ["Status", "Paid"],
       ],
       note: "If you cannot see the money within a few hours, reply to this email and we will check.",
@@ -197,13 +209,13 @@ export async function sendWithdrawalRejectedEmail(input: {
     subject: `Your withdrawal request was not approved`,
     html: layout({
       heading: "Withdrawal returned to your balance",
-      intro: `Hi ${input.name || "there"}, your withdrawal of <strong>${money(
+      intro: `Hi ${escapeHtml(input.name || "there")}, your withdrawal of <strong>${money(
         input.amount
       )}</strong> was not approved, so the money has been returned to your EarnEasy wallet.`,
       rows: [
         ["Amount returned", money(input.amount)],
-        ["Reference", input.reference],
-        ["Reason", input.reason || "Not approved by admin"],
+        ["Reference", escapeHtml(input.reference)],
+        ["Reason", escapeHtml(input.reason || "Not approved by admin")],
       ],
       note: "You can request again at any time, or contact support if you think this was a mistake.",
       cta: { label: "Open your wallet", href: `${APP_URL}/payouts` },

@@ -9,7 +9,7 @@ import { rateLimit, clientIp } from "@/lib/auth/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json().catch(() => ({}));
+    const body = await req.json();
     const attemptKey = `login:${clientIp(req)}:${String(body?.email ?? "").toLowerCase()}`;
     const limit = rateLimit(attemptKey, 5, 15 * 60 * 1000);
     if (!limit.ok) {

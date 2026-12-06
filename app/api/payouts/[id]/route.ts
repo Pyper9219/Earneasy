@@ -78,7 +78,7 @@ export async function PATCH(
     const admin = await requireAdmin(req);
     await connectDB();
 
-    const parsed = actionSchema.safeParse(await req.json().catch(() => null));
+    const parsed = actionSchema.safeParse(await req.json());
     if (!parsed.success) throw new AppError("Invalid action", 422);
     const { action, reason } = parsed.data;
 

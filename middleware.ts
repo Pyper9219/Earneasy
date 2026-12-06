@@ -27,14 +27,24 @@ function hit(key: string, limit: number, windowMs: number) {
   return { ok: true, retryAfter: 0 };
 }
 
+function getClientIp(req: NextRequest): string {
+  // On Vercel, trust the platform headers
+  if (process.env.VERCEL === "1" || process.env.NEXT_PUBLIC_APP_URL?.includes("vercel.app")) {
+    const forwarded = req.headers.get("x-forwarded-for");
+    if (forwarded) return forwarded.split(",")[0].trim();
+    return req.headers.get("x-real-ip") || "unknown";
+  }
+
+  // For self-hosted: don't trust x-forwarded-for without explicit trusted proxy config
+  // Use x-real-ip if available (set by reverse proxy like nginx)
+  return req.headers.get("x-real-ip") || "unknown";
+}
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (pathname.startsWith("/api/")) {
-    const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      req.headers.get("x-real-ip") ||
-      "unknown";
+    const ip = getClientIp(req);
 
     const isAuth = pathname.startsWith("/api/auth/");
     const limit = isAuth ? 30 : 120;

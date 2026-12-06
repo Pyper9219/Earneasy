@@ -155,12 +155,6 @@ function LoginPageInner() {
             <span className="px-4 bg-white text-slate-500">Or continue with</span>
           </div>
         </div>
-
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
-          <p className="text-sm text-slate-600">
-            <strong>Demo:</strong> admin@earneasy.com / admin123
-          </p>
-        </div>
       </form>
 
       <p className="mt-6 text-center text-sm text-slate-600">

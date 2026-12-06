@@ -6,6 +6,7 @@ import { verifySessionToken, SESSION_COOKIE } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db/connect";
 import { User, IUser } from "@/lib/db/models/User";
 import { CommissionLedger } from "@/lib/db/models/CommissionLedger";
+import { CommissionConfig } from "@/lib/db/models/CommissionConfig";
 
 type ReferralListUser = Pick<IUser, "_id" | "name" | "email" | "referralCode" | "createdAt">;
 
@@ -45,6 +46,12 @@ async function getEarnings(userId: string) {
   return { total, byLevel };
 }
 
+async function getCommissionConfig() {
+  await connectDB();
+  const config = await CommissionConfig.findOne({ key: "default" }).lean();
+  return config ?? { level1: 250, level2: 100, level3: 50 };
+}
+
 export default async function ReferralsPage() {
   const token = cookies().get(SESSION_COOKIE)?.value;
   const session = token ? await verifySessionToken(token) : null;
@@ -53,6 +60,7 @@ export default async function ReferralsPage() {
   const { l1, l2, l3 } = await getTree(session.userId);
   const { total, byLevel } = await getEarnings(session.userId);
   const referralCount = l1.length + l2.length + l3.length;
+  const commissionConfig = await getCommissionConfig();
 
   return (
     <div className="space-y-8">
@@ -95,7 +103,7 @@ export default async function ReferralsPage() {
                   Level {level}
                 </p>
                 <p className="mt-1 text-lg font-bold text-white">
-                  {level === 1 ? "250" : level === 2 ? "100" : "50"}
+                  {commissionConfig[`level${level}` as keyof typeof commissionConfig]}
                 </p>
                 <p className="text-[11px] text-emerald-300">
                   KES {byLevel[level].toLocaleString()}

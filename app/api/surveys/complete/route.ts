@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     const session = await requireAuth(req);
     await connectDB();
 
-    const body = await req.json().catch(() => ({}));
+    const body = await req.json();
     const surveyId: string | undefined = body?.surveyId;
     if (!surveyId) throw new AppError("Missing surveyId", 422, "MISSING_SURVEY");
 
